@@ -1,0 +1,5 @@
+django>=5.0,<7.0
+djangorestframework>=3.14
+django-cors-headers>=4.0
+Pillow>=10.0
+coverage>=7.0
