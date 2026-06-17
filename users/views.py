@@ -1,21 +1,33 @@
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from .models import User
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
+    PublicUserSerializer,
     UserCreateSerializer,
     UserSerializer,
 )
+
+
+class AuthRateThrottle(AnonRateThrottle):
+    scope = 'auth'
+
+    def get_rate(self):
+        from django.conf import settings
+        rates = getattr(settings, 'REST_FRAMEWORK', {}).get('DEFAULT_THROTTLE_RATES', {})
+        return rates.get(self.scope)
 
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserCreateSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthRateThrottle]
 
     def perform_create(self, serializer):
         user = serializer.save()
@@ -24,6 +36,7 @@ class RegisterView(generics.CreateAPIView):
 
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthRateThrottle]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -43,8 +56,12 @@ class LogoutView(APIView):
 
 class ProfileView(generics.RetrieveUpdateAPIView):
     queryset = User.objects.all()
-    serializer_class = UserSerializer
     lookup_field = 'username'
+
+    def get_serializer_class(self):
+        if self.request.user.is_authenticated and self.get_object() == self.request.user:
+            return UserSerializer
+        return PublicUserSerializer
 
     def get_permissions(self):
         if self.request.method in permissions.SAFE_METHODS:
@@ -76,11 +93,12 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data['new_password'])
         request.user.save()
+        update_session_auth_hash(request, request.user)
         return Response({"detail": "Password changed successfully."})
 
 
 class UserSearchView(generics.ListAPIView):
-    serializer_class = UserSerializer
+    serializer_class = PublicUserSerializer
     permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):

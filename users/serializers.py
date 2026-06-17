@@ -5,6 +5,7 @@ from .models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    """Full profile — only returned to the profile owner."""
     followers_count = serializers.ReadOnlyField()
     following_count = serializers.ReadOnlyField()
     posts_count = serializers.ReadOnlyField()
@@ -13,6 +14,23 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
+            'bio', 'profile_picture', 'website', 'is_private',
+            'followers_count', 'following_count', 'posts_count',
+            'date_joined',
+        ]
+        read_only_fields = ['id', 'date_joined']
+
+
+class PublicUserSerializer(serializers.ModelSerializer):
+    """Public profile — omits email to prevent leaking PII."""
+    followers_count = serializers.ReadOnlyField()
+    following_count = serializers.ReadOnlyField()
+    posts_count = serializers.ReadOnlyField()
+
+    class Meta:
+        model = User
+        fields = [
+            'id', 'username', 'first_name', 'last_name',
             'bio', 'profile_picture', 'website', 'is_private',
             'followers_count', 'following_count', 'posts_count',
             'date_joined',

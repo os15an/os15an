@@ -1,12 +1,12 @@
 from rest_framework import serializers
 
-from users.serializers import UserSerializer
+from users.serializers import PublicUserSerializer
 
 from .models import Post
 
 
 class PostSerializer(serializers.ModelSerializer):
-    author = UserSerializer(read_only=True)
+    author = PublicUserSerializer(read_only=True)
     likes_count = serializers.ReadOnlyField()
     comments_count = serializers.ReadOnlyField()
     is_liked = serializers.SerializerMethodField()
