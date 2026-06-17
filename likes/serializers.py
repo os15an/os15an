@@ -1,12 +1,12 @@
 from rest_framework import serializers
 
-from users.serializers import UserSerializer
+from users.serializers import PublicUserSerializer
 
 from .models import Like
 
 
 class LikeSerializer(serializers.ModelSerializer):
-    user = UserSerializer(read_only=True)
+    user = PublicUserSerializer(read_only=True)
 
     class Meta:
         model = Like
